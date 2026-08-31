@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Users — eDiscovery{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h1>Firm users</h1>
+  <a class="btn" href="{% url 'accounts:user_create' %}">New user</a>
+</div>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Username</th><th>Name</th><th>Email</th><th>Role</th><th>Active</th><th></th></tr></thead>
+  <tbody>
+  {% for u in users %}
+    <tr>
+      <td class="mono">{{ u.username }}</td>
+      <td>{{ u.get_full_name|default:"—" }}</td>
+      <td>{{ u.email|default:"—" }}</td>
+      <td>{{ u.get_role_display }}</td>
+      <td>{{ u.is_active|yesno:"yes,no" }}</td>
+      <td class="right"><a href="{% url 'accounts:user_update' u.pk %}">Edit</a></td>
+    </tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

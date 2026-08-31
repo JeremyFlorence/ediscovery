@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Legal holds — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Legal holds</h1>
+  {% if can_manage_matter %}<a class="btn" href="{% url 'holds:create' matter.pk %}">New hold</a>{% endif %}</div>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>Status</th><th>Custodians</th><th>Acknowledged</th><th>Issued</th></tr></thead>
+  <tbody>
+  {% for h in holds %}
+    <tr>
+      <td><a href="{% url 'holds:detail' matter.pk h.pk %}">{{ h.name }}</a></td>
+      <td><span class="status status-{{ h.status }}">{{ h.get_status_display }}</span></td>
+      <td>{{ h.notices.count }}</td>
+      <td>{{ h.acknowledgement_rate }}%</td>
+      <td class="nowrap">{{ h.issued_at|date:"M j, Y"|default:"—" }}</td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="muted">No legal holds.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

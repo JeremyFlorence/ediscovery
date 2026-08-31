@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}Upload documents — {{ matter.number }}{% endblock %}
+{% block content %}
+<h1>Upload documents</h1>
+<p class="muted">Files are hashed (SHA-256) and de-duplicated within this matter. Text and metadata
+are extracted for PDF, DOCX, email (.eml), text, HTML and CSV.</p>
+<div class="panel" style="max-width:600px;">
+  <form method="post" enctype="multipart/form-data">{% csrf_token %}
+    {% include "_form_fields.html" %}
+    <button class="btn" type="submit">Ingest</button>
+    <a class="btn secondary" href="{% url 'documents_matter:upload_history' matter.pk %}">Upload history</a>
+  </form>
+</div>
+{% endblock %}

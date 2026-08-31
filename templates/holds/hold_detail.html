@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ hold.name }} — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h1>{{ hold.name }}</h1>
+  <span class="status status-{{ hold.status }}">{{ hold.get_status_display }}</span>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0;">Scope</h2>
+  <div>{{ hold.scope|linebreaks }}</div>
+  {% if hold.instructions %}<h3>Custodian instructions</h3><div>{{ hold.instructions|linebreaks }}</div>{% endif %}
+  {% if can_manage_matter %}
+  <div class="flex" style="margin-top:1rem;">
+    <a class="btn secondary small" href="{% url 'holds:update' matter.pk hold.pk %}">Edit</a>
+    {% if hold.status == 'draft' %}
+      <form method="post" action="{% url 'holds:activate' matter.pk hold.pk %}">{% csrf_token %}
+        <button class="btn small" type="submit" onclick="return confirm('Activate hold and issue notices?')">Activate &amp; issue notices</button></form>
+    {% elif hold.status == 'active' %}
+      <form method="post" action="{% url 'holds:release' matter.pk hold.pk %}">{% csrf_token %}
+        <button class="btn small danger" type="submit" onclick="return confirm('Release this hold?')">Release hold</button></form>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+
+{% if can_manage_matter and hold.status != 'released' %}
+<div class="panel">
+  <h2 style="margin-top:0;">Add custodians</h2>
+  <form method="post" action="{% url 'holds:add_custodians' matter.pk hold.pk %}">{% csrf_token %}
+    {% include "_form_fields.html" with form=add_form %}
+    <button class="btn small" type="submit">Add to hold</button>
+  </form>
+</div>
+{% endif %}
+
+<div class="panel">
+  <h2 style="margin-top:0;">Custodian notices</h2>
+  <table>
+    <thead><tr><th>Custodian</th><th>Status</th><th>Sent</th><th>Reminders</th><th>Acknowledgement link</th><th></th></tr></thead>
+    <tbody>
+    {% for n in notices %}
+      <tr>
+        <td>{{ n.custodian.name }}</td>
+        <td>{{ n.get_status_display }}{% if n.acknowledgement_name %}<br><span class="muted">by {{ n.acknowledgement_name }}, {{ n.acknowledged_at|date:"M j, Y" }}</span>{% endif %}</td>
+        <td class="nowrap">{{ n.sent_at|date:"M j"|default:"—" }}</td>
+        <td>{{ n.reminder_count }}</td>
+        <td class="mono" style="font-size:.8rem;">{{ request.scheme }}://{{ request.get_host }}{{ n.get_acknowledge_url }}</td>
+        <td>{% if can_manage_matter and n.status == 'pending' %}
+          <form method="post" action="{% url 'holds:remind' matter.pk hold.pk n.pk %}">{% csrf_token %}
+            <button class="linklike" style="color:var(--accent)">remind</button></form>
+        {% endif %}</td>
+      </tr>
+    {% empty %}<tr><td colspan="6" class="muted">No custodians on this hold yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

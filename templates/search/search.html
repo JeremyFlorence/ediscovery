@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}Documents — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h1>Documents</h1>
+  {% if can_review_matter %}<a class="btn" href="{% url 'documents_matter:upload' matter.pk %}">Upload</a>{% endif %}
+</div>
+
+<form method="get" class="panel">
+  <div class="toolbar">
+    <div style="flex:2 1 320px;">
+      <label>Full-text search</label>
+      <input type="text" name="q" value="{{ params.q }}" placeholder='e.g. "wire transfer" OR invoice -draft'>
+    </div>
+    <div><label>Custodian</label>
+      <select name="custodian"><option value="">Any</option>
+        {% for c in custodians %}<option value="{{ c.pk }}" {% if params.custodian == c.pk|stringformat:'s' %}selected{% endif %}>{{ c.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>Responsiveness</label>
+      <select name="responsiveness"><option value="">Any</option>
+        {% for v, l in responsiveness_choices %}<option value="{{ v }}" {% if params.responsiveness == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select></div>
+    <div><label>Privilege</label>
+      <select name="privilege"><option value="">Any</option>
+        {% for v, l in privilege_choices %}<option value="{{ v }}" {% if params.privilege == v %}selected{% endif %}>{{ l }}</option>{% endfor %}
+      </select></div>
+    <div><label>Tag</label>
+      <select name="tag"><option value="">Any</option>
+        {% for t in tags %}<option value="{{ t.pk }}" {% if params.tag == t.pk|stringformat:'s' %}selected{% endif %}>{{ t.name }}</option>{% endfor %}
+      </select></div>
+    <div><label>File type</label>
+      <select name="file_ext"><option value="">Any</option>
+        {% for e in file_exts %}<option value="{{ e }}" {% if params.file_ext == e %}selected{% endif %}>{{ e|upper }}</option>{% endfor %}
+      </select></div>
+    <div><label>Date from</label><input type="date" name="date_from" value="{{ params.date_from }}"></div>
+    <div><label>Date to</label><input type="date" name="date_to" value="{{ params.date_to }}"></div>
+    <div><label>&nbsp;</label>
+      <label class="helptext"><input type="checkbox" name="key_only" value="1" {% if params.key_only %}checked{% endif %}> Key docs only</label>
+    </div>
+    <div><label>&nbsp;</label><button class="btn" type="submit">Search</button>
+      <a class="btn secondary" href="{% url 'search:matter_search' matter.pk %}">Reset</a></div>
+  </div>
+</form>
+
+<div class="flex between">
+  <p class="muted">{{ result_count }} document{{ result_count|pluralize }}</p>
+  <form method="post" action="{% url 'search:save' matter.pk %}?{{ base_querystring }}" class="flex">{% csrf_token %}
+    <input type="text" name="name" placeholder="Name this search">
+    <label class="helptext"><input type="checkbox" name="shared" checked> shared</label>
+    <button class="btn secondary small" type="submit">Save search</button>
+  </form>
+</div>
+
+{% if saved_searches %}
+<p class="muted">Saved:
+  {% for s in saved_searches %}
+    <a href="{% url 'search:run_saved' matter.pk s.pk %}">{{ s.name }}</a>{% if not forloop.last %} · {% endif %}
+  {% endfor %}
+</p>
+{% endif %}
+
+<form method="post" action="{% url 'review:bulk_action' matter.pk %}">{% csrf_token %}
+{% if can_review_matter %}
+<div class="panel flex" style="flex-wrap:wrap;gap:.5rem;">
+  <strong>Bulk:</strong>
+  <select name="action">
+    <option value="responsiveness">Set responsiveness</option>
+    <option value="privilege">Set privilege</option>
+    <option value="confidentiality">Set confidentiality</option>
+    <option value="key">Mark key (value 1/0)</option>
+    <option value="add_tag">Add tag (tag id)</option>
+    <option value="remove_tag">Remove tag (tag id)</option>
+    <option value="assign">Add to assignment (assignment id)</option>
+  </select>
+  <input type="text" name="value" placeholder="value" style="width:180px;">
+  <button class="btn small" type="submit" onclick="return confirm('Apply to selected documents?')">Apply to selected</button>
+  <span class="helptext">responsive · non_responsive · further_review · privileged · not_privileged · partial · confidential · aeo</span>
+</div>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+  <thead><tr>
+    <th></th><th>Control #</th><th>Title / filename</th><th>Custodian</th><th>Date</th>
+    <th>Responsiveness</th><th>Priv</th><th>Tags</th>
+  </tr></thead>
+  <tbody>
+  {% for d in page_obj %}
+    <tr>
+      <td><input type="checkbox" name="document_ids" value="{{ d.pk }}"></td>
+      <td class="mono nowrap"><a href="{{ d.get_absolute_url }}">{{ d.control_number }}</a></td>
+      <td>{{ d.title|default:d.original_filename|truncatechars:70 }}
+        {% if d.review.key_document %}<span class="pill">key</span>{% endif %}</td>
+      <td>{{ d.custodian.name|default:"—" }}</td>
+      <td class="nowrap">{{ d.doc_date|default:"—" }}</td>
+      <td>{{ d.review.get_responsiveness_display|default:"—" }}</td>
+      <td>{% if d.review.privilege and d.review.privilege != 'not_privileged' %}<span class="pill">{{ d.review.get_privilege_display }}</span>{% endif %}</td>
+      <td>{% for l in d.tag_links.all %}<span class="tag-chip" style="background:{{ l.tag.color }}">{{ l.tag.name }}</span> {% endfor %}</td>
+    </tr>
+  {% empty %}
+    <tr><td colspan="8" class="muted">No documents match.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+</form>
+
+{% if page_obj.has_other_pages %}
+<p class="flex">
+  {% if page_obj.has_previous %}<a href="?{{ base_querystring }}&page={{ page_obj.previous_page_number }}">← Prev</a>{% endif %}
+  <span class="muted">Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}</span>
+  {% if page_obj.has_next %}<a href="?{{ base_querystring }}&page={{ page_obj.next_page_number }}">Next →</a>{% endif %}
+</p>
+{% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}My profile — eDiscovery{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:520px;">
+  <h1>My profile</h1>
+  <p class="muted">Role: {{ user.get_role_display }}</p>
+  <form method="post">{% csrf_token %}
+    {% include "_form_fields.html" %}
+    <button class="btn" type="submit">Save</button>
+    <a class="btn secondary" href="{% url 'accounts:password_change' %}">Change password</a>
+  </form>
+</div>
+{% endblock %}

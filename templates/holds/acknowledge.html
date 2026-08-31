@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Legal hold acknowledgement{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:640px;margin:2rem auto;">
+  <h1>Legal hold notice</h1>
+  <p class="muted">Matter {{ notice.legal_hold.matter.number }} — {{ notice.legal_hold.matter.name }}</p>
+  <p>To: <strong>{{ notice.custodian.name }}</strong></p>
+
+  <h2>{{ notice.legal_hold.name }}</h2>
+  <h3>What must be preserved</h3>
+  <div>{{ notice.legal_hold.scope|linebreaks }}</div>
+  {% if notice.legal_hold.instructions %}
+    <h3>Instructions</h3>
+    <div>{{ notice.legal_hold.instructions|linebreaks }}</div>
+  {% endif %}
+
+  {% if notice.status == 'acknowledged' %}
+    <p class="msg success">Acknowledged by {{ notice.acknowledgement_name }} on {{ notice.acknowledged_at|date:"F j, Y" }}.</p>
+  {% elif notice.status == 'released' %}
+    <p class="msg">This hold has been released. No further preservation is required.</p>
+  {% else %}
+    <form method="post">{% csrf_token %}
+      {% include "_form_fields.html" %}
+      <button class="btn" type="submit">Acknowledge</button>
+    </form>
+  {% endif %}
+</div>
+{% endblock %}

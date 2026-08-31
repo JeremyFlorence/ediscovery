@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% block title %}{{ document.control_number }} — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h1>{{ document.control_number }}</h1>
+  <div class="flex">
+    {% if prev_doc %}<a class="btn secondary small" href="{% url 'documents:detail' prev_doc %}">← Prev</a>{% endif %}
+    {% if next_doc %}<a class="btn secondary small" href="{% url 'documents:detail' next_doc %}">Next →</a>{% endif %}
+    <a class="btn small" href="{% url 'documents:download' document.pk %}">Download</a>
+  </div>
+</div>
+<p class="muted">{{ document.title|default:document.original_filename }}</p>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2 style="margin-top:0;">Metadata</h2>
+    <table>
+      <tbody>
+      <tr><th>Filename</th><td>{{ document.original_filename }}</td></tr>
+      <tr><th>Type</th><td>{{ document.file_ext|upper|default:"—" }} · {{ document.media_type|default:"—" }}</td></tr>
+      <tr><th>Size</th><td>{{ document.size_display }}</td></tr>
+      <tr><th>Pages</th><td>{{ document.page_count|default:"—" }}</td></tr>
+      <tr><th>Custodian</th><td>{{ document.custodian.name|default:"—" }}</td></tr>
+      <tr><th>Author</th><td>{{ document.author|default:"—" }}</td></tr>
+      <tr><th>Document date</th><td>{{ document.doc_date|default:"—" }}</td></tr>
+      <tr><th>Uploaded</th><td>{{ document.uploaded_at|date:"M j, Y H:i" }} by {{ document.uploaded_by.username|default:"—" }}</td></tr>
+      <tr><th>SHA-256</th><td class="mono" style="word-break:break-all;">{{ document.sha256 }}</td></tr>
+      <tr><th>Extraction</th><td>{{ document.get_extraction_status_display }}</td></tr>
+      {% if document.parent %}<tr><th>Attachment of</th><td><a href="{% url 'documents:detail' document.parent.pk %}">{{ document.parent.control_number }}</a></td></tr>{% endif %}
+    </tbody>
+    </table>
+    {% if attachments %}
+      <h3>Attachments</h3>
+      <ul>{% for a in attachments %}<li><a href="{% url 'documents:detail' a.pk %}">{{ a.control_number }}</a> {{ a.original_filename }}</li>{% endfor %}</ul>
+    {% endif %}
+    {% if tags %}
+      <h3>Tags</h3>
+      {% for t in tags %}<span class="tag-chip" style="background:{{ t.tag.color }}">{{ t.tag.name }}</span> {% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="panel">
+    <h2 style="margin-top:0;">Coding</h2>
+    {% if review_form %}
+      <form method="post" action="{% url 'review:code_document' matter.pk document.pk %}">{% csrf_token %}
+        {% include "_form_fields.html" with form=review_form %}
+        <input type="hidden" name="return_to" value="{{ request.get_full_path }}">
+        <button class="btn" type="submit" name="next" value="stay">Save</button>
+        <button class="btn secondary" type="submit" name="next" value="next_doc">Save &amp; next</button>
+      </form>
+      {% if matter_tags %}
+      <h3>Apply a tag</h3>
+      <form method="post" action="{% url 'review:bulk_action' matter.pk %}">{% csrf_token %}
+        <input type="hidden" name="document_ids" value="{{ document.pk }}">
+        <input type="hidden" name="action" value="add_tag">
+        <div class="flex">
+          <select name="value">{% for t in matter_tags %}<option value="{{ t.pk }}">{{ t.name }}</option>{% endfor %}</select>
+          <button class="btn small" type="submit">Add tag</button>
+        </div>
+      </form>
+      {% endif %}
+    {% else %}
+      <p class="muted">Current: {{ document.review.get_responsiveness_display|default:"Unreviewed" }} /
+        {{ document.review.get_privilege_display|default:"—" }}</p>
+      <p class="muted">You have read-only access.</p>
+    {% endif %}
+  </div>
+</div>
+
+<div class="panel">
+  <div class="flex between"><h2 style="margin-top:0;">Extracted text</h2><a href="{% url 'documents:text' document.pk %}">Raw text →</a></div>
+  {% if text_preview %}<div class="text-preview">{{ text_preview }}</div>
+  {% else %}<p class="muted">No extracted text ({{ document.get_extraction_status_display }}).</p>{% endif %}
+</div>
+{% endblock %}

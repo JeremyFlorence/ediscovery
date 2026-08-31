@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Delete tag{% endblock %}
+{% block content %}
+<div class="panel" style="max-width:480px;">
+  <h1>Delete “{{ object.name }}”?</h1>
+  <p class="muted">This removes the tag from all documents it is applied to.</p>
+  <form method="post">{% csrf_token %}
+    <button class="btn danger" type="submit">Delete</button>
+    <a class="btn secondary" href="{% url 'review:tag_list' matter.pk %}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

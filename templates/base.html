@@ -1,0 +1,67 @@
+{% load static %}
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}eDiscovery{% endblock %}</title>
+  <link rel="stylesheet" href="{% static 'css/app.css' %}">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="{% url 'matters:list' %}">⚖ eDiscovery</a>
+  <nav>
+    {% if user.is_authenticated %}
+      <a href="{% url 'matters:list' %}">Matters</a>
+      {% if nav_matters %}
+        <select onchange="if(this.value)location.href=this.value" aria-label="Jump to matter" style="max-width:220px;">
+          <option value="">Jump to matter…</option>
+          {% for m in nav_matters %}<option value="{% url 'matters:detail' m.pk %}">{{ m.number }} — {{ m.name }}</option>{% endfor %}
+        </select>
+      {% endif %}
+      {% if user.is_firm_admin %}
+        <a href="{% url 'accounts:user_list' %}">Users</a>
+        <a href="{% url 'audit:log_list' %}">Audit</a>
+        <a href="/admin/">Admin</a>
+      {% endif %}
+      <span class="spacer"></span>
+      <a href="{% url 'accounts:profile' %}">{{ user.get_username }}</a>
+      <form method="post" action="{% url 'accounts:logout' %}" class="inline">{% csrf_token %}
+        <button class="linklike" type="submit">Sign out</button>
+      </form>
+    {% endif %}
+  </nav>
+</header>
+
+{% if matter %}
+<div class="matterbar">
+  <strong><a href="{% url 'matters:detail' matter.pk %}">{{ matter.number }} — {{ matter.name }}</a></strong>
+  <span class="status status-{{ matter.status }}">{{ matter.get_status_display }}</span>
+  <nav class="subnav">
+    <a href="{% url 'matters:detail' matter.pk %}">Overview</a>
+    <a href="{% url 'search:matter_search' matter.pk %}">Documents</a>
+    <a href="{% url 'review:dashboard' matter.pk %}">Review</a>
+    <a href="{% url 'matters:custodian_list' matter.pk %}">Custodians</a>
+    <a href="{% url 'holds:list' matter.pk %}">Legal holds</a>
+    <a href="{% url 'productions:list' matter.pk %}">Productions</a>
+  </nav>
+</div>
+{% endif %}
+
+<main class="content">
+  {% if messages %}
+    <ul class="messages">
+      {% for message in messages %}
+        <li class="msg {{ message.tags }}">{{ message }}</li>
+      {% endfor %}
+    </ul>
+  {% endif %}
+
+  {% block content %}{% endblock %}
+</main>
+
+<footer class="footer">
+  <span>eDiscovery platform · internal use · {% now "Y" %}</span>
+</footer>
+</body>
+</html>

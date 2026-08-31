@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ matter.number }} — eDiscovery{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h1>{{ matter.number }} — {{ matter.name }}</h1>
+  {% if can_manage_matter %}<a class="btn secondary" href="{% url 'matters:update' matter.pk %}">Edit matter</a>{% endif %}
+</div>
+<p class="muted">Client: {{ matter.client_name }}{% if matter.lead %} · Lead: {{ matter.lead.get_full_name|default:matter.lead.username }}{% endif %}
+{% if matter.date_opened %} · Opened {{ matter.date_opened }}{% endif %}</p>
+{% if matter.description %}<p>{{ matter.description }}</p>{% endif %}
+
+<div class="grid cols-4">
+  <div class="stat"><div class="num">{{ stats.documents }}</div><div class="label">Documents</div></div>
+  <div class="stat"><div class="num">{{ stats.review_pct }}%</div><div class="label">Reviewed</div></div>
+  <div class="stat"><div class="num">{{ stats.custodians }}</div><div class="label">Custodians</div></div>
+  <div class="stat"><div class="num">{{ stats.productions }}</div><div class="label">Productions</div></div>
+</div>
+
+<div class="grid cols-2">
+  <div class="panel">
+    <div class="flex between"><h2 style="margin:0;">Recent documents</h2><a href="{% url 'search:matter_search' matter.pk %}">Search all →</a></div>
+    <table>
+      <tbody>
+      {% for d in recent_documents %}
+        <tr><td class="mono"><a href="{{ d.get_absolute_url }}">{{ d.control_number }}</a></td>
+        <td>{{ d.title|default:d.original_filename|truncatechars:48 }}</td>
+        <td class="nowrap">{{ d.review.get_responsiveness_display|default:"—" }}</td></tr>
+      {% empty %}<tr><td class="muted">No documents. <a href="{% url 'documents_matter:upload' matter.pk %}">Upload</a>.</td></tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+
+  <div class="panel">
+    <div class="flex between"><h2 style="margin:0;">Team</h2>
+      {% if can_manage_matter %}<a href="{% url 'matters:member_add' matter.pk %}">Add member</a>{% endif %}</div>
+    <table>
+      <tbody>
+      {% for mem in memberships %}
+        <tr>
+          <td>{{ mem.user.get_full_name|default:mem.user.username }}</td>
+          <td>{{ mem.get_access_level_display }}</td>
+          <td class="right">
+          {% if can_manage_matter %}
+            <form method="post" action="{% url 'matters:member_remove' matter.pk mem.pk %}" class="inline"
+                  onsubmit="return confirm('Remove {{ mem.user }}?')">{% csrf_token %}
+              <button class="linklike" style="color:var(--bad)">remove</button>
+            </form>
+          {% endif %}
+          </td>
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="panel">
+  <h2 style="margin-top:0;">Recent activity</h2>
+  <table>
+    <tbody>
+    {% for a in recent_activity %}
+      <tr><td class="nowrap muted">{{ a.timestamp|date:"M j, H:i" }}</td>
+      <td>{{ a.actor_label }}</td><td>{{ a.action }}</td><td>{{ a.target_label }}</td></tr>
+    {% empty %}<tr><td class="muted">No activity yet.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

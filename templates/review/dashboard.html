@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block title %}Review — {{ matter.number }}{% endblock %}
+{% block content %}
+<h1>Review</h1>
+
+<div class="grid cols-3">
+  <div class="stat"><div class="num">{{ total }}</div><div class="label">Total documents</div></div>
+  <div class="stat"><div class="num">{{ reviewed }}</div><div class="label">Coded</div></div>
+  <div class="stat"><div class="num">{{ review_pct }}%</div><div class="label">Complete</div></div>
+</div>
+<div class="bar" style="max-width:520px;margin:.4rem 0 1rem;"><span style="width:{{ review_pct }}%"></span></div>
+
+{% if my_queue %}
+<div class="panel">
+  <strong>Your queue has unreviewed documents.</strong>
+  <a class="btn small" href="{{ my_queue.0.get_absolute_url }}">Start reviewing →</a>
+</div>
+{% endif %}
+
+<div class="grid cols-2">
+  <div class="panel">
+    <h2 style="margin-top:0;">By responsiveness</h2>
+    <table><tbody>
+    {% for row in by_responsiveness %}
+      <tr><td>{{ row.review__responsiveness|default:"unreviewed" }}</td><td class="right">{{ row.n }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+  <div class="panel">
+    <h2 style="margin-top:0;">By privilege</h2>
+    <table><tbody>
+    {% for row in by_privilege %}
+      <tr><td>{{ row.review__privilege|default:"—" }}</td><td class="right">{{ row.n }}</td></tr>
+    {% endfor %}
+    </tbody></table>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="flex between"><h2 style="margin-top:0;">Assignments</h2>
+    {% if can_manage_matter %}<a class="btn small" href="{% url 'review:assignment_create' matter.pk %}">New assignment</a>{% endif %}</div>
+  <table>
+    <thead><tr><th>Name</th><th>Reviewer</th><th>Docs</th><th>Status</th></tr></thead>
+    <tbody>
+    {% for a in assignments %}
+      <tr><td><a href="{% url 'review:assignment_detail' matter.pk a.pk %}">{{ a.name }}</a></td>
+      <td>{{ a.assignee.get_full_name|default:a.assignee.username }}</td>
+      <td>{{ a.doc_count }}</td><td>{{ a.get_status_display }}</td></tr>
+    {% empty %}<tr><td colspan="4" class="muted">No assignments.</td></tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+
+<div class="panel">
+  <div class="flex between"><h2 style="margin-top:0;">Tags &amp; issue codes</h2>
+    <a class="btn small" href="{% url 'review:tag_list' matter.pk %}">Manage tags</a></div>
+  {% for t in tags %}
+    <span class="tag-chip" style="background:{{ t.color }}">{{ t.name }} ({{ t.n }})</span>
+  {% empty %}<span class="muted">No tags defined.</span>
+  {% endfor %}
+</div>
+{% endblock %}

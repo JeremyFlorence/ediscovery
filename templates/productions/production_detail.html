@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}{{ production.name }} — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between">
+  <h1>{{ production.name }}</h1>
+  <span class="status status-{{ production.status }}">{{ production.get_status_display }}</span>
+</div>
+<p class="muted">Prefix <span class="mono">{{ production.bates_prefix }}</span> ·
+  {{ production.document_count }} documents · {{ production.page_count }} pages ·
+  Bates {{ production.bates_range }}
+  {% if production.recipient %} · to {{ production.recipient }}{% endif %}</p>
+{% if production.description %}<p>{{ production.description }}</p>{% endif %}
+
+{% if can_manage_matter %}
+<div class="panel flex" style="flex-wrap:wrap;">
+  {% if production.is_editable %}
+    <form method="post" action="{% url 'productions:build' matter.pk production.pk %}">{% csrf_token %}
+      <button class="btn small" type="submit">
+        {% if production.document_count %}Rebuild{% else %}Build{% endif %} from {{ eligible_count }} eligible doc(s)
+      </button>
+    </form>
+    <a class="btn secondary small" href="{% url 'productions:update' matter.pk production.pk %}">Edit settings</a>
+    {% if production.document_count %}
+      <form method="post" action="{% url 'productions:lock' matter.pk production.pk %}">{% csrf_token %}
+        <button class="btn small" type="submit" onclick="return confirm('Lock Bates numbers?')">Lock</button></form>
+    {% endif %}
+  {% elif production.status == 'locked' %}
+    <form method="post" action="{% url 'productions:produced' matter.pk production.pk %}">{% csrf_token %}
+      <button class="btn small" type="submit">Mark as produced</button></form>
+  {% endif %}
+  {% if production.document_count %}
+    <a class="btn secondary small" href="{% url 'productions:loadfile' matter.pk production.pk %}">Download load file (.dat)</a>
+  {% endif %}
+</div>
+<p class="helptext">Eligible = responsive and not withheld for privilege. Partially-privileged documents are flagged for redaction.</p>
+{% endif %}
+
+<div class="table-wrap">
+<table>
+  <thead><tr><th>#</th><th>Bates begin</th><th>Bates end</th><th>Control #</th><th>Custodian</th><th>Pages</th><th>Redacted</th></tr></thead>
+  <tbody>
+  {% for i in items %}
+    <tr>
+      <td>{{ forloop.counter }}</td>
+      <td class="mono">{{ i.bates_begin }}</td>
+      <td class="mono">{{ i.bates_end }}</td>
+      <td class="mono"><a href="{{ i.document.get_absolute_url }}">{{ i.document.control_number }}</a></td>
+      <td>{{ i.document.custodian.name|default:"—" }}</td>
+      <td>{{ i.pages }}</td>
+      <td>{% if i.redacted %}<span class="pill">redact</span>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="7" class="muted">No documents in this production. Build it from eligible documents.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

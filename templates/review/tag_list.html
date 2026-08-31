@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}Tags — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Tags &amp; issue codes</h1>
+  {% if can_review_matter %}<a class="btn" href="{% url 'review:tag_create' matter.pk %}">New tag</a>{% endif %}</div>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>Kind</th><th>Documents</th><th>Description</th><th></th></tr></thead>
+  <tbody>
+  {% for t in tags %}
+    <tr>
+      <td><span class="tag-chip" style="background:{{ t.color }}">{{ t.name }}</span></td>
+      <td>{{ t.get_kind_display }}</td>
+      <td>{{ t.n }}</td>
+      <td>{{ t.description }}</td>
+      <td class="right">{% if can_manage_matter %}<a href="{% url 'review:tag_delete' matter.pk t.pk %}">delete</a>{% endif %}</td>
+    </tr>
+  {% empty %}<tr><td colspan="5" class="muted">No tags yet.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+{% endblock %}

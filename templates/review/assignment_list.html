@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% block title %}Assignments — {{ matter.number }}{% endblock %}
+{% block content %}
+<div class="flex between"><h1>Review assignments</h1>
+  {% if can_manage_matter %}<a class="btn" href="{% url 'review:assignment_create' matter.pk %}">New assignment</a>{% endif %}</div>
+<div class="table-wrap">
+<table>
+  <thead><tr><th>Name</th><th>Reviewer</th><th>Documents</th><th>Status</th><th>Created</th></tr></thead>
+  <tbody>
+  {% for a in assignments %}
+    <tr><td><a href="{% url 'review:assignment_detail' matter.pk a.pk %}">{{ a.name }}</a></td>
+    <td>{{ a.assignee.get_full_name|default:a.assignee.username }}</td>
+    <td>{{ a.doc_count }}</td><td>{{ a.get_status_display }}</td>
+    <td class="nowrap">{{ a.created_at|date:"M j, Y" }}</td></tr>
+  {% empty %}<tr><td colspan="5" class="muted">No assignments.</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+</div>
+<p class="muted">Add documents to an assignment from the <a href="{% url 'search:matter_search' matter.pk %}">document search</a> using the bulk “assign” action.</p>
+{% endblock %}
